@@ -1,0 +1,124 @@
+.code-panel {
+  display: flex;
+  flex-direction: column;
+  background: #011627;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 100%;
+}
+
+.code-header {
+  padding: 8px 12px;
+  background: #0d1b2a;
+  border-bottom: 1px solid #1e3a5f;
+}
+
+.language-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.language-tab {
+  padding: 4px 12px;
+  font-size: 12px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #7fdbca;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.language-tab:hover {
+  background: rgba(127, 219, 202, 0.1);
+}
+
+.language-tab.active {
+  background: #1e3a5f;
+  color: #82aaff;
+}
+
+.code-content {
+  flex: 1;
+  overflow: auto;
+}
+
+.code-content pre {
+  font-family: 'Fira Code', 'Monaco', 'Consolas', monospace !important;
+}
+
+.code-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 4px;
+  margin: 0 -12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  transition: background-color 0.2s ease;
+}
+
+.code-line.highlighted {
+  background: rgba(130, 170, 255, 0.15);
+  border-left: 3px solid #82aaff;
+  padding-left: 9px;
+}
+
+.line-number {
+  display: inline-block;
+  width: 28px;
+  text-align: right;
+  padding-right: 12px;
+  color: #4a5568;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.line-content {
+  flex: 1;
+  white-space: pre;
+}
+
+.variables-panel {
+  padding: 8px 12px;
+  background: #0d1b2a;
+  border-top: 1px solid #1e3a5f;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.variables-title {
+  font-size: 11px;
+  color: #7fdbca;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.variables-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.variable-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: rgba(127, 219, 202, 0.1);
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: 'Fira Code', monospace;
+}
+
+.var-name {
+  color: #c792ea;
+}
+
+.var-equals {
+  color: #89ddff;
+}
+
+.var-value {
+  color: #f78c6c;
+}

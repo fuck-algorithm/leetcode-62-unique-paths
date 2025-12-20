@@ -1,0 +1,108 @@
+.data-input {
+  padding: 8px 16px;
+  background: #1e293b;
+  border-bottom: 1px solid #2d3748;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-group label {
+  font-size: 13px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.number-input {
+  width: 60px;
+  padding: 4px 8px;
+  font-size: 13px;
+  border: 1px solid #3b4a5a;
+  border-radius: 4px;
+  background: #0f172a;
+  color: #e2e8f0;
+  text-align: center;
+}
+
+.number-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.apply-btn,
+.random-btn {
+  padding: 4px 12px;
+  font-size: 13px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.apply-btn {
+  background: #3b82f6;
+  color: white;
+}
+
+.apply-btn:hover {
+  background: #2563eb;
+}
+
+.random-btn {
+  background: #10b981;
+  color: white;
+}
+
+.random-btn:hover {
+  background: #059669;
+}
+
+.examples {
+  display: flex;
+  gap: 6px;
+  margin-left: 8px;
+  padding-left: 12px;
+  border-left: 1px solid #3b4a5a;
+}
+
+.example-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid #3b4a5a;
+  border-radius: 4px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.example-btn:hover {
+  border-color: #60a5fa;
+  color: #60a5fa;
+}
+
+.example-btn.active {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: white;
+}
+
+.error-message {
+  margin-top: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+  border-radius: 4px;
+}
