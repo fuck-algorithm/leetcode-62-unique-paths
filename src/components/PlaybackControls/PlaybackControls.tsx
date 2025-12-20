@@ -97,13 +97,83 @@ export function PlaybackControls({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleProgressClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  // 计算进度条位置对应的步骤
+  const calculateStepFromPosition = useCallback((clientX: number) => {
+    if (!progressBarRef.current) return currentStep;
+    const rect = progressBarRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(clientX - rect.left, rect.width));
     const percentage = x / rect.width;
-    const newStep = Math.round(percentage * (totalSteps - 1));
+    return Math.round(percentage * (totalSteps - 1));
+  }, [totalSteps, currentStep]);
+
+  // 处理进度条点击
+  const handleProgressClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const newStep = calculateStepFromPosition(e.clientX);
     onStepChange(Math.max(0, Math.min(newStep, totalSteps - 1)));
-  }, [totalSteps, onStepChange]);
+  }, [calculateStepFromPosition, totalSteps, onStepChange]);
+
+  // 处理拖拽开始
+  const handleDragStart = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+    const newStep = calculateStepFromPosition(e.clientX);
+    onStepChange(Math.max(0, Math.min(newStep, totalSteps - 1)));
+  }, [calculateStepFromPosition, totalSteps, onStepChange]);
+
+  // 处理拖拽移动和结束
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const newStep = calculateStepFromPosition(e.clientX);
+      onStepChange(Math.max(0, Math.min(newStep, totalSteps - 1)));
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging, calculateStepFromPosition, totalSteps, onStepChange]);
+
+  // 触摸事件支持
+  const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    setIsDragging(true);
+    const touch = e.touches[0];
+    const newStep = calculateStepFromPosition(touch.clientX);
+    onStepChange(Math.max(0, Math.min(newStep, totalSteps - 1)));
+  }, [calculateStepFromPosition, totalSteps, onStepChange]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      const newStep = calculateStepFromPosition(touch.clientX);
+      onStepChange(Math.max(0, Math.min(newStep, totalSteps - 1)));
+    };
+
+    const handleTouchEnd = () => {
+      setIsDragging(false);
+    };
+
+    document.addEventListener('touchmove', handleTouchMove);
+    document.addEventListener('touchend', handleTouchEnd);
+
+    return () => {
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [isDragging, calculateStepFromPosition, totalSteps, onStepChange]);
 
   const progress = totalSteps > 1 ? (currentStep / (totalSteps - 1)) * 100 : 0;
 
@@ -180,7 +250,13 @@ export function PlaybackControls({
         </div>
       </div>
       
-      <div className="progress-bar" onClick={handleProgressClick}>
+      <div 
+        className={`progress-bar ${isDragging ? 'dragging' : ''}`}
+        ref={progressBarRef}
+        onClick={handleProgressClick}
+        onMouseDown={handleDragStart}
+        onTouchStart={handleTouchStart}
+      >
         <div className="progress-track">
           <div
             className="progress-fill"

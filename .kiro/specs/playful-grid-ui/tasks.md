@@ -1,0 +1,73 @@
+# Implementation Plan
+
+- [x] 1. Create SVG icon components
+  - [x] 1.1 Create RobotIcon component
+    - Create `src/components/Canvas/RobotIcon.tsx` with cute robot SVG
+    - Implement size prop with default 48px
+    - Add bounce animation CSS class
+    - _Requirements: 1.1, 1.3_
+  - [x] 1.2 Create StarIcon component
+    - Create `src/components/Canvas/StarIcon.tsx` with yellow star SVG
+    - Implement size prop with default 36px
+    - Add pulse animation CSS class with `pulse` prop control
+    - _Requirements: 2.1, 2.3_
+  - [ ]* 1.3 Write property test for icon scaling
+    - **Property 2: Proportional scaling of icons**
+    - **Validates: Requirements 1.4, 2.4**
+
+- [x] 2. Implement checkerboard grid pattern
+  - [x] 2.1 Add checkerboard color utility function
+    - Create `getCheckerboardColor(row, col)` function in Canvas.tsx
+    - Return #e8f4fc for (row + col) % 2 === 0
+    - Return #d0e8f7 for (row + col) % 2 === 1
+    - _Requirements: 3.1, 3.2, 3.3_
+  - [x] 2.2 Update cell rendering logic
+    - Modify `getCellColor` to use checkerboard as base color
+    - Ensure highlight colors override checkerboard colors
+    - Update cell border color to #cbd5e1
+    - _Requirements: 3.4_
+  - [ ]* 2.3 Write property test for checkerboard pattern
+    - **Property 3: Checkerboard pattern correctness**
+    - **Validates: Requirements 3.1, 3.2, 3.3**
+  - [ ]* 2.4 Write property test for highlight precedence
+    - **Property 4: Highlight color precedence**
+    - **Validates: Requirements 3.4**
+
+- [x] 3. Integrate icons into Canvas component
+  - [x] 3.1 Add Robot icon at start position
+    - Import and render RobotIcon at grid position (0,0)
+    - Position icon above the cell with proper offset
+    - Enable bounce animation on initial render
+    - _Requirements: 1.1, 1.2_
+  - [x] 3.2 Add Star icon at finish position
+    - Import and render StarIcon at grid position (m-1, n-1)
+    - Position icon centered in the cell
+    - Enable pulse animation when algorithm reaches final step
+    - _Requirements: 2.1, 2.2_
+  - [ ]* 3.3 Write property test for robot visibility
+    - **Property 1: Robot visibility across all steps**
+    - **Validates: Requirements 1.2**
+
+- [x] 4. Add animations and transitions
+  - [x] 4.1 Add CSS animations for icons
+    - Create bounce keyframes for robot
+    - Create pulse keyframes for star
+    - Add `prefers-reduced-motion` media query support
+    - _Requirements: 4.3, 4.4_
+  - [x] 4.2 Add cell value and color transitions
+    - Add fade-in transition (250ms) for cell values
+    - Add color transition (200ms) for cell backgrounds
+    - _Requirements: 4.1, 4.2_
+
+- [x] 5. Update color scheme and styling
+  - [x] 5.1 Update Canvas.css with new color palette
+    - Change grid background to light color (#f8fafc)
+    - Update cell borders to softer color (#cbd5e1)
+    - Ensure Start/Finish labels use correct colors
+    - _Requirements: 5.1, 5.3, 5.4_
+  - [ ]* 5.2 Write property test for text contrast
+    - **Property 5: Text contrast accessibility**
+    - **Validates: Requirements 5.2**
+
+- [x] 6. Final checkpoint
+  - Ensure all tests pass, ask the user if questions arise.

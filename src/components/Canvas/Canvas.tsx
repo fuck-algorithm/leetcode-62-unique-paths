@@ -1,6 +1,8 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 import * as d3 from 'd3';
 import type { AlgorithmStep } from '../../types';
+import { RobotIcon } from './RobotIcon';
+import { StarIcon } from './StarIcon';
 import './Canvas.css';
 
 interface CanvasProps {
@@ -12,6 +14,21 @@ interface CanvasProps {
 const CELL_SIZE = 60;
 const CELL_GAP = 4;
 const PADDING = 80;
+
+// 棋盘格颜色
+const COLORS = {
+  checkerboardLight: '#e8f4fc',
+  checkerboardDark: '#d0e8f7',
+  gridBackground: '#f8fafc',
+  cellBorder: '#cbd5e1',
+  startLabel: '#10b981',
+  finishLabel: '#f59e0b',
+};
+
+// 获取棋盘格基础颜色
+function getCheckerboardColor(row: number, col: number): string {
+  return (row + col) % 2 === 0 ? COLORS.checkerboardLight : COLORS.checkerboardDark;
+}
 
 export function Canvas({ step, m, n }: CanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -83,7 +100,7 @@ export function Canvas({ step, m, n }: CanvasProps) {
   }, [calculateInitialTransform]);
 
   const getCellColor = useCallback((row: number, col: number) => {
-    if (!step) return '#1e3a5f';
+    if (!step) return getCheckerboardColor(row, col);
     
     const highlighted = step.highlightedCells.find(c => c.row === row && c.col === col);
     if (highlighted) {
@@ -94,12 +111,7 @@ export function Canvas({ step, m, n }: CanvasProps) {
       }
     }
     
-    // 已填充的单元格
-    if (step.gridState[row][col] > 0) {
-      return '#1e4a6f';
-    }
-    
-    return '#1e3a5f';
+    return getCheckerboardColor(row, col);
   }, [step]);
 
   const getCellValue = useCallback((row: number, col: number) => {
@@ -117,6 +129,16 @@ export function Canvas({ step, m, n }: CanvasProps) {
       </div>
       
       <svg ref={svgRef} className="canvas-svg">
+        <defs>
+          {/* Star glow filter */}
+          <filter id="starGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+            <feMerge>
+              <feMergeNode in="coloredBlur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
         <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
           {/* 网格背景 */}
           <rect
@@ -124,16 +146,18 @@ export function Canvas({ step, m, n }: CanvasProps) {
             y={-10}
             width={gridWidth + 20}
             height={gridHeight + 20}
-            fill="#0f172a"
+            fill={COLORS.gridBackground}
             rx={8}
+            stroke={COLORS.cellBorder}
+            strokeWidth={1}
           />
           
           {/* 起点和终点标记 */}
           <text
             x={CELL_SIZE / 2}
-            y={-20}
+            y={-25}
             textAnchor="middle"
-            fill="#10b981"
+            fill={COLORS.startLabel}
             fontSize={12}
             fontWeight="bold"
           >
@@ -141,9 +165,9 @@ export function Canvas({ step, m, n }: CanvasProps) {
           </text>
           <text
             x={(n - 1) * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2}
-            y={gridHeight + 30}
+            y={gridHeight + 35}
             textAnchor="middle"
-            fill="#f59e0b"
+            fill={COLORS.finishLabel}
             fontSize={12}
             fontWeight="bold"
           >
@@ -168,8 +192,9 @@ export function Canvas({ step, m, n }: CanvasProps) {
                     height={CELL_SIZE}
                     fill={getCellColor(row, col)}
                     rx={6}
-                    stroke={isStart ? '#10b981' : isEnd ? '#f59e0b' : '#2d4a6f'}
+                    stroke={isStart ? COLORS.startLabel : isEnd ? COLORS.finishLabel : COLORS.cellBorder}
                     strokeWidth={isStart || isEnd ? 2 : 1}
+                    className="cell-rect"
                   />
                   
                   {/* 坐标标签 */}
@@ -188,12 +213,27 @@ export function Canvas({ step, m, n }: CanvasProps) {
                       x={x + CELL_SIZE / 2}
                       y={y + CELL_SIZE / 2 + 6}
                       textAnchor="middle"
-                      fill="#e2e8f0"
+                      fill="#1e293b"
                       fontSize={18}
                       fontWeight="bold"
+                      className="cell-value"
                     >
                       {value}
                     </text>
+                  )}
+                  
+                  {/* 起点机器人 */}
+                  {isStart && (
+                    <g transform={`translate(${x + CELL_SIZE / 2 - 24}, ${y - 45})`}>
+                      <RobotIcon size={48} animate={true} />
+                    </g>
+                  )}
+                  
+                  {/* 终点星星 */}
+                  {isEnd && (
+                    <g transform={`translate(${x + CELL_SIZE / 2 - 18}, ${y + CELL_SIZE + 5})`}>
+                      <StarIcon size={36} pulse={step?.stepIndex === (step?.gridState?.length ?? 0) * (step?.gridState?.[0]?.length ?? 0) - 1} />
+                    </g>
                   )}
                 </g>
               );
@@ -225,37 +265,70 @@ export function Canvas({ step, m, n }: CanvasProps) {
               const endX = toX - unitX * (CELL_SIZE / 2 + 5);
               const endY = toY - unitY * (CELL_SIZE / 2 + 5);
               
+              // 文字位置
+              const textX = (startX + endX) / 2 + (dy > 0 ? -25 : 25);
+              const textY = (startY + endY) / 2 + (dx > 0 ? -8 : 8);
+              
               return (
-                <g key={annotation.id}>
+                <g key={annotation.id} className="arrow-annotation">
                   <defs>
                     <marker
                       id={`arrow-${annotation.id}`}
-                      markerWidth="10"
-                      markerHeight="10"
-                      refX="9"
-                      refY="3"
+                      markerWidth="12"
+                      markerHeight="12"
+                      refX="10"
+                      refY="4"
                       orient="auto"
                       markerUnits="strokeWidth"
                     >
-                      <path d="M0,0 L0,6 L9,3 z" fill="#60a5fa" />
+                      <path d="M0,0 L0,8 L12,4 z" fill="#dc2626" />
                     </marker>
+                    <filter id={`shadow-${annotation.id}`} x="-50%" y="-50%" width="200%" height="200%">
+                      <feDropShadow dx="1" dy="1" stdDeviation="1" floodColor="#000" floodOpacity="0.3"/>
+                    </filter>
                   </defs>
+                  {/* 箭头阴影 */}
                   <line
                     x1={startX}
                     y1={startY}
                     x2={endX}
                     y2={endY}
-                    stroke="#60a5fa"
-                    strokeWidth={2}
+                    stroke="#000"
+                    strokeWidth={5}
+                    strokeOpacity={0.2}
+                    strokeLinecap="round"
+                  />
+                  {/* 箭头主体 */}
+                  <line
+                    x1={startX}
+                    y1={startY}
+                    x2={endX}
+                    y2={endY}
+                    stroke="#dc2626"
+                    strokeWidth={3}
+                    strokeLinecap="round"
                     markerEnd={`url(#arrow-${annotation.id})`}
+                    className="arrow-line"
+                  />
+                  {/* 文字背景 */}
+                  <rect
+                    x={textX - 4}
+                    y={textY - 12}
+                    width={annotation.text ? annotation.text.length * 8 + 8 : 0}
+                    height={18}
+                    fill="#fef2f2"
+                    stroke="#dc2626"
+                    strokeWidth={1}
+                    rx={4}
+                    filter={`url(#shadow-${annotation.id})`}
                   />
                   {/* 箭头上的文字 */}
                   <text
-                    x={(startX + endX) / 2 + (dy > 0 ? -20 : 20)}
-                    y={(startY + endY) / 2 + (dx > 0 ? -5 : 5)}
-                    fill="#60a5fa"
-                    fontSize={10}
-                    fontWeight="500"
+                    x={textX}
+                    y={textY}
+                    fill="#b91c1c"
+                    fontSize={13}
+                    fontWeight="700"
                   >
                     {annotation.text}
                   </text>
