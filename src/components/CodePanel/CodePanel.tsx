@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Highlight, themes } from 'prism-react-renderer';
 import type { CodeLanguage, AlgorithmStep } from '../../types';
-import { algorithmCodes } from '../../utils/codeData';
+import { algorithmCodes, getLineHighlightForStep } from '../../utils/codeData';
 import './CodePanel.css';
 
 interface CodePanelProps {
@@ -16,7 +16,16 @@ const languageMap: Record<CodeLanguage, string> = {
 };
 
 export function CodePanel({ currentStep }: CodePanelProps) {
-  const [selectedLanguage, setSelectedLanguage] = useState<CodeLanguage>('java');
+  const [selectedLanguage, setSelectedLanguage] = useState<CodeLanguage>(() => {
+    try {
+      const saved = localStorage.getItem('codeLanguage');
+      return saved === 'python' || saved === 'golang' || saved === 'javascript' ? saved : 'java';
+    } catch { return 'java'; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('codeLanguage', selectedLanguage); } catch { /* 存储不可用时不影响代码面板 */ }
+  }, [selectedLanguage]);
 
   const currentCode = useMemo(() => {
     return algorithmCodes.find(c => c.language === selectedLanguage);
@@ -24,8 +33,8 @@ export function CodePanel({ currentStep }: CodePanelProps) {
 
   const highlightLines = useMemo(() => {
     if (!currentStep) return new Set<number>();
-    return new Set(currentStep.codeLineHighlight);
-  }, [currentStep]);
+    return new Set(getLineHighlightForStep(selectedLanguage, currentStep.codeAnchor));
+  }, [currentStep, selectedLanguage]);
 
   const variables = useMemo(() => {
     if (!currentStep) return {};
@@ -44,6 +53,7 @@ export function CodePanel({ currentStep }: CodePanelProps) {
           {algorithmCodes.map(code => (
             <button
               key={code.language}
+              aria-pressed={selectedLanguage === code.language}
               className={`language-tab ${selectedLanguage === code.language ? 'active' : ''}`}
               onClick={() => setSelectedLanguage(code.language)}
             >

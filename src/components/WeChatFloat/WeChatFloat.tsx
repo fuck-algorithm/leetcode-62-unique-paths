@@ -19,7 +19,7 @@ export function WeChatFloat() {
       </div>
       
       {isHovered && (
-        <div className="qr-popup">
+        <div className="qr-popup" role="tooltip" aria-label="扫码发送 leetcode 加入交流群">
           <div className="qr-content">
             <img src={wechatQR} alt="微信交流群二维码" className="qr-image" />
             <p className="qr-tip">微信扫码发送 "leetcode"<br/>加入算法交流群</p>

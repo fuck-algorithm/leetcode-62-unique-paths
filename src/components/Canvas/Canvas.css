@@ -27,10 +27,17 @@
 }
 
 /* 单元格过渡动画 */
-.cell-rect {
-  transition: fill 200ms ease-in-out;
-}
-
+.cell-rect { transition: none; }
+.cell-rect.status-idle[data-checker="light"] { fill: #e8f4fc; }
+.cell-rect.status-idle[data-checker="dark"] { fill: #d0e8f7; }
+.cell-rect.status-current { stroke: #18765a; stroke-width: 3px; }
+.cell-rect.status-compare { stroke: #b07a12; stroke-width: 3px; stroke-dasharray: 5 2; }
+.cell-rect.status-visited { stroke: #4f8d7b; stroke-width: 1.5px; }
+.cell-rect.status-done { stroke: #0f4f3d; stroke-width: 4px; }
+.layer-nodes, .layer-arrows { pointer-events: none; }
+.arrow-annotation .arrow-shadow { stroke: #000; stroke-opacity: .18; stroke-width: 5; stroke-linecap: round; }
+.arrow-annotation .arrow-line { stroke-dasharray: none; animation: none; }
+.arrow-annotation .arrow-label { paint-order: stroke; stroke: #f8fafc; stroke-width: 4px; stroke-linejoin: round; }
 .cell-value {
   animation: fadeIn 250ms ease-out;
 }
@@ -42,8 +49,8 @@
 
 /* 箭头动画 */
 .arrow-annotation .arrow-line {
-  stroke-dasharray: 8 4;
-  animation: arrowFlow 0.8s linear infinite;
+  stroke-dasharray: none;
+  animation: none;
 }
 
 @keyframes arrowFlow {
@@ -53,15 +60,10 @@
 
 /* 减少动画偏好支持 */
 @media (prefers-reduced-motion: reduce) {
-  .robot-bounce,
-  .star-pulse {
-    animation: none;
-  }
-  .cell-rect {
-    transition: none;
-  }
-  .cell-value {
-    animation: none;
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -112,34 +114,52 @@
 
 .step-description {
   position: absolute;
-  bottom: 60px;
+  bottom: 48px;
   left: 12px;
   right: 12px;
-  padding: 14px 18px;
-  background: rgba(255, 255, 255, 0.98);
-  border: 2px solid #3b82f6;
-  border-radius: 10px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #b7cdc6;
+  border-radius: 8px;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.2);
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .step-number {
-  padding: 4px 12px;
-  font-size: 13px;
+  padding: 4px 8px;
+  font-size: 11px;
   font-weight: 700;
   color: white;
-  background: #3b82f6;
+  background: #18765a;
   border-radius: 6px;
   white-space: nowrap;
 }
 
 .step-text {
-  font-size: 15px;
+  flex: 1 1 60%;
+  font-size: 12px;
   color: #1e293b;
-  line-height: 1.6;
+  line-height: 1.4;
   font-weight: 500;
+}
+
+.operation-badge {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #e3f1ec;
+  color: #135b47;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.step-metrics {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  color: #49645d;
+  font-size: 10px;
 }
 
 .canvas-legend {
@@ -147,8 +167,8 @@
   bottom: 12px;
   left: 12px;
   display: flex;
-  gap: 16px;
-  padding: 6px 12px;
+  gap: 12px;
+  padding: 6px 10px;
   background: rgba(255, 255, 255, 0.9);
   border-radius: 6px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
@@ -166,4 +186,13 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
+  display: inline-block;
+}
+.legend-color.status-current { background: #2f9e7d; }
+.legend-color.status-compare { background: #e8b04b; }
+.legend-color.status-visited { background: #9ad3c2; }
+.legend-color.status-done { background: #18765a; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

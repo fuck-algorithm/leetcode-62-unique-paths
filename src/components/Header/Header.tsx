@@ -16,7 +16,7 @@ export function Header() {
   return (
     <header className="header">
       <div className="header-left">
-        {/* 占位，保持布局平衡 */}
+        <a className="hot100-link" href="https://fuck-algorithm.github.io/leetcode-hot-100/" target="_blank" rel="noopener noreferrer">← Hot 100</a>
       </div>
       
       <div className="header-center">
@@ -28,7 +28,6 @@ export function Header() {
         >
           <h1 className="title">62. 不同路径</h1>
         </a>
-        <p className="subtitle">Unique Paths - 动态规划算法可视化</p>
       </div>
       
       <div className="header-right">

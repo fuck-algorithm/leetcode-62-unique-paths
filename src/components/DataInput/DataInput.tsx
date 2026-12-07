@@ -57,6 +57,7 @@ export function DataInput({ onDataChange, currentData }: DataInputProps) {
           <input
             id="m-input"
             type="number"
+            aria-label="行数 m:"
             min="1"
             max="100"
             value={mInput}
@@ -71,6 +72,7 @@ export function DataInput({ onDataChange, currentData }: DataInputProps) {
           <input
             id="n-input"
             type="number"
+            aria-label="列数 n:"
             min="1"
             max="100"
             value={nInput}
