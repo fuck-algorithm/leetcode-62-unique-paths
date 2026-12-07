@@ -95,8 +95,8 @@ test('E2E-012 社群二维码保持原比例显示', async ({ page }) => {
 
 test('E2E-013 速度偏好刷新后保留', async ({ page }) => {
   await gotoApp(page); await page.getByRole('button', { name: /速度/ }).click();
-  await page.locator('.speed-option').filter({ hasText: '2x' }).click({ force: true }); await page.reload();
-  await expect(page.getByRole('button', { name: '2x 速度' })).toBeVisible();
+  await page.locator('.speed-option').filter({ hasText: '3x' }).click({ force: true }); await page.reload();
+  await expect(page.getByRole('button', { name: '3x 速度' })).toBeVisible();
 });
 
 test('E2E-014 Star 文本是数字且链接新标签打开', async ({ page }) => {

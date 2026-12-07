@@ -1,0 +1,23 @@
+import { chromium } from 'playwright';
+import { mkdir } from 'node:fs/promises';
+
+await mkdir('test-results/manual-video', { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'no-preference', recordVideo: { dir: 'test-results/manual-video', size: { width: 1366, height: 768 } } });
+const page = await context.newPage();
+const failures = [];
+page.on('pageerror', error => failures.push(error.message));
+await page.goto('https://fuck-algorithm.github.io/leetcode-62-unique-paths/', { waitUntil: 'networkidle' });
+await page.getByRole('heading', { name: /62\. 不同路径/ }).waitFor();
+await page.getByRole('button', { name: '播放' }).click();
+await page.waitForFunction(() => document.querySelector('.step-info')?.textContent?.includes('23'), null, { timeout: 35_000 });
+await page.getByRole('button', { name: /速度/ }).click();
+await page.locator('.speed-option').filter({ hasText: '3x' }).click({ force: true });
+await page.getByRole('button', { name: '播放' }).click();
+await page.waitForFunction(() => document.querySelector('.step-info')?.textContent?.includes('23'), null, { timeout: 15_000 });
+for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) await page.keyboard.press(key);
+const state = { step: await page.locator('.step-info').innerText(), narration: await page.locator('.step-text').innerText(), currentCells: await page.locator('.layer-nodes rect[data-status="current"]').count(), arrows: await page.locator('.layer-arrows [data-arrow-id]').count(), failures };
+console.log(JSON.stringify(state));
+await context.close();
+await browser.close();
+if (state.currentCells !== 1 || failures.length || !state.narration) process.exitCode = 1;
