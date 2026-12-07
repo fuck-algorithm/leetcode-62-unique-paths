@@ -2,11 +2,14 @@
 export interface AlgorithmStep {
   stepIndex: number;
   description: string;
+  operation: 'init' | 'compare' | 'done';
+  codeAnchor: 'init' | 'firstCol' | 'firstRow' | 'fill' | 'result';
+  narration: string;
   codeLineHighlight: number[];
   variables: Record<string, unknown>;
   gridState: number[][];
   currentCell: { row: number; col: number } | null;
-  highlightedCells: { row: number; col: number; type: 'current' | 'computed' | 'path' }[];
+  highlightedCells: { row: number; col: number; type: 'current' | 'computed' | 'path' | 'visited' }[];
   annotations: Annotation[];
 }
 
@@ -21,10 +24,8 @@ export interface Annotation {
   arrowTo?: { row: number; col: number };
 }
 
-// 代码语言类型
 export type CodeLanguage = 'java' | 'python' | 'golang' | 'javascript';
 
-// 播放状态
 export interface PlaybackState {
   isPlaying: boolean;
   currentStep: number;
@@ -32,20 +33,17 @@ export interface PlaybackState {
   speed: number;
 }
 
-// 输入数据
 export interface InputData {
   m: number;
   n: number;
 }
 
-// 示例数据
 export interface ExampleData {
   label: string;
   m: number;
   n: number;
 }
 
-// GitHub Star缓存
 export interface StarCache {
   count: number;
   timestamp: number;

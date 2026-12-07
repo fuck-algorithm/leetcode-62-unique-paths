@@ -9,24 +9,30 @@
 
 .main-content {
   flex: 1;
-  display: flex;
-  gap: 12px;
-  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 400px);
+  gap: 8px;
+  padding: 8px;
   overflow: hidden;
   min-height: 0;
 }
 
-.code-section {
-  width: 494px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+@media (min-width: 1100px) and (max-height: 800px) {
+  .header { height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .data-input { padding-top: 4px; padding-bottom: 4px; }
+  .playback-controls { padding: 4px 12px; }
+  .controls-row { margin-bottom: 4px; }
+  .control-btn { padding: 4px 10px; flex-direction: row; }
+  .progress-bar { height: 24px; margin-top: 0; padding: 4px 0; }
 }
 
-.canvas-section {
-  flex: 1;
+.canvas-section, .code-section {
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+}
+
+@media (max-width: 1099px) {
+  .main-content { grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 400px); }
 }

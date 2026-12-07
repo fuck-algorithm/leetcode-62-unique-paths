@@ -80,12 +80,11 @@ function App() {
       <DataInput onDataChange={handleDataChange} currentData={inputData} />
       
       <main className="main-content">
+        <div className="canvas-section">
+          <Canvas step={currentStepData} m={inputData.m} n={inputData.n} speed={speed} />
+        </div>
         <div className="code-section">
           <CodePanel currentStep={currentStepData} />
-        </div>
-        
-        <div className="canvas-section">
-          <Canvas step={currentStepData} m={inputData.m} n={inputData.n} />
         </div>
       </main>
       

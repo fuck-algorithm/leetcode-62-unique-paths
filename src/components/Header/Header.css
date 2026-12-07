@@ -11,13 +11,17 @@
 
 .header-left,
 .header-right {
-  width: 280px;
+  width: 220px;
   flex-shrink: 0;
 }
 
 .header-left {
-  /* 占位 */
+  display: flex;
+  align-items: center;
 }
+
+.hot100-link { color: #d7e3df; font-size: 12px; white-space: nowrap; }
+.hot100-link:hover { color: #54c6a1; }
 
 .header-right {
   display: flex;
@@ -97,14 +101,12 @@
 
 .title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
   color: #f1f5f9;
   transition: color 0.2s ease;
-}
-
-.subtitle {
-  margin: 2px 0 0 0;
-  font-size: 12px;
-  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

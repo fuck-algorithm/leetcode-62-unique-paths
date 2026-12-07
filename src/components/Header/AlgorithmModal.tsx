@@ -36,7 +36,7 @@ export function AlgorithmModal({ isOpen, onClose }: AlgorithmModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" ref={modalRef} onClick={handleBackdropClick}>
+    <div className="modal-backdrop" ref={modalRef} onClick={handleBackdropClick} role="dialog" aria-modal="true" aria-label="算法思路">
       <div className="modal-content">
         <div className="modal-header">
           <h2 className="modal-title">💡 算法思路</h2>

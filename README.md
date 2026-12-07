@@ -1,7 +1,5 @@
-# 62. 不同路径 - 算法可视化
+# 62. 不同路径
 
-LeetCode 第62题「不同路径」的动态规划算法可视化演示。
+动态规划求解网格路径数，支持逐步播放 DP 状态转移。
 
-🔗 **在线演示**: [https://fuck-algorithm.github.io/leetcode-62-unique-paths/](https://fuck-algorithm.github.io/leetcode-62-unique-paths/)
-
-📝 **题目链接**: [LeetCode 62. 不同路径](https://leetcode.cn/problems/unique-paths/)
+线上演示：https://fuck-algorithm.github.io/leetcode-62-unique-paths/

@@ -9,31 +9,115 @@ interface CanvasProps {
   step: AlgorithmStep | null;
   m: number;
   n: number;
+  speed: number;
 }
 
 const CELL_SIZE = 60;
 const CELL_GAP = 4;
 const PADDING = 80;
-
-// 棋盘格颜色
-const COLORS = {
-  checkerboardLight: '#e8f4fc',
-  checkerboardDark: '#d0e8f7',
-  gridBackground: '#f8fafc',
-  cellBorder: '#cbd5e1',
-  startLabel: '#10b981',
-  finishLabel: '#f59e0b',
+const MOTION = { cell: 240, arrow: 180, dwell: 1000 };
+const ARROW_MARKER_ID = 'dp-arrow-head';
+type ArrowDatum = NonNullable<AlgorithmStep['annotations'][number]['arrowFrom']> & {
+  id: string;
+  text: string;
+  to: NonNullable<AlgorithmStep['annotations'][number]['arrowTo']>;
 };
+
+function removeAfterFade(selection: d3.Selection<SVGGElement, ArrowDatum, SVGGElement, unknown>, duration: number) {
+  selection.interrupt('exit').transition('exit').duration(duration).style('opacity', 0)
+    .on('end', function () { d3.select(this).remove(); });
+}
+
+function renderArrows(svg: SVGSVGElement, annotations: AlgorithmStep['annotations'], duration: number) {
+  const arrows: ArrowDatum[] = annotations.flatMap(annotation => annotation.type === 'arrow' && annotation.arrowFrom && annotation.arrowTo
+    ? [{ id: annotation.id, text: annotation.text, ...annotation.arrowFrom, to: annotation.arrowTo }]
+    : []);
+  const layer = d3.select(svg).select<SVGGElement>('.layer-arrows');
+  const join = layer.selectAll<SVGGElement, ArrowDatum>('g.arrow-annotation').data(arrows, datum => datum.id);
+  layer.selectAll<SVGGElement, ArrowDatum>('g.arrow-annotation').interrupt('state');
+  removeAfterFade(join.exit(), duration * 0.75);
+  const enter = join.enter().append('g').attr('class', 'arrow-annotation').attr('data-arrow-id', datum => datum.id).style('opacity', 0);
+  enter.append('path').attr('class', 'arrow-shadow').attr('fill', 'none').attr('stroke', '#000').attr('stroke-opacity', 0.12).attr('stroke-width', 5).attr('stroke-linecap', 'round');
+  enter.append('path').attr('class', 'arrow-line').attr('fill', 'none').attr('stroke', '#18765a').attr('stroke-width', 3).attr('stroke-linecap', 'round').attr('marker-end', `url(#${ARROW_MARKER_ID})`);
+  enter.append('text').attr('class', 'arrow-label').attr('fill', '#135b47').attr('font-size', 11).attr('font-weight', 700)
+    .attr('paint-order', 'stroke').attr('stroke', '#f8fafc').attr('stroke-width', 4).attr('stroke-linejoin', 'round');
+  const merged = enter.merge(join);
+  merged.interrupt('exit').attr('data-arrow-id', datum => datum.id);
+  merged.selectAll<SVGPathElement, ArrowDatum>('path').transition('state').duration(duration * 0.75)
+    .attr('d', datum => arrowGeometry(datum).path);
+  merged.select<SVGTextElement>('text.arrow-label').text(datum => datum.text)
+    .attr('x', datum => arrowGeometry(datum).tx).attr('y', datum => arrowGeometry(datum).ty);
+  merged.transition('state').duration(duration * 0.75).style('opacity', 1);
+}
+
+function arrowGeometry(datum: ArrowDatum) {
+  const fromX = datum.col * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
+  const fromY = datum.row * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
+  const toX = datum.to.col * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
+  const toY = datum.to.row * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
+  const dx = toX - fromX; const dy = toY - fromY; const length = Math.hypot(dx, dy) || 1;
+  const ux = dx / length; const uy = dy / length; const radius = CELL_SIZE / 2 + 5;
+  const x1 = fromX + ux * radius; const y1 = fromY + uy * radius;
+  const x2 = toX - ux * radius; const y2 = toY - uy * radius;
+  const vertical = Math.abs(dy) > Math.abs(dx);
+  const offset = vertical ? 36 : 31;
+  const cx = (x1 + x2) / 2 + (vertical ? offset : 0);
+  const cy = (y1 + y2) / 2 + (vertical ? 0 : -offset);
+  return {
+    path: `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`,
+    tx: cx + (vertical ? 26 : (dy > 0 ? -12 : 12)),
+    ty: cy + (vertical ? (dy > 0 ? -8 : 16) : -12),
+  };
+}
+
+const COLORS = {
+  checkerboardLight: '#e8f4fc', checkerboardDark: '#d0e8f7', gridBackground: '#f8fafc',
+  cellBorder: '#cbd5e1', current: '#2f9e7d', compare: '#e8b04b',
+  visited: '#9ad3c2', done: '#18765a', startLabel: '#10b981', finishLabel: '#f59e0b',
+};
+
+function cellStatus(step: AlgorithmStep | null, row: number, col: number) {
+  const focus = step?.highlightedCells.find(cell => cell.row === row && cell.col === col);
+  if (focus?.type === 'path') return 'done';
+  if (focus?.type === 'current') return 'current';
+  if (focus?.type === 'computed') return 'compare';
+  if (step && step.gridState[row]?.[col] !== 0) return 'visited';
+  return 'idle';
+}
 
 // 获取棋盘格基础颜色
 function getCheckerboardColor(row: number, col: number): string {
   return (row + col) % 2 === 0 ? COLORS.checkerboardLight : COLORS.checkerboardDark;
 }
 
-export function Canvas({ step, m, n }: CanvasProps) {
+export function Canvas({ step, m, n, speed }: CanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
+
+  const updateMs = useCallback((speed = 1, duration = MOTION.cell) => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+    return Math.min(duration, MOTION.dwell * 0.55) / speed;
+  }, []);
+
+  useEffect(() => {
+    if (!svgRef.current) return;
+    const duration = updateMs(speed);
+    const svg = d3.select(svgRef.current);
+    svg.selectAll('.layer-nodes > g, .layer-nodes rect.cell-rect, .layer-arrows > g').interrupt('state');
+    const cells = svg.selectAll<SVGGElement, unknown>('.layer-nodes > g');
+    cells.select<SVGRectElement>('rect.cell-rect').transition('state').duration(duration).ease(d3.easeCubicOut)
+      .style('fill', function () {
+        const status = this.dataset.status;
+        return status === 'current' ? COLORS.current : status === 'compare' ? COLORS.compare
+          : status === 'visited' ? COLORS.visited : status === 'done' ? COLORS.done : this.dataset.checker === 'light' ? COLORS.checkerboardLight : COLORS.checkerboardDark;
+      });
+  }, [step, speed, updateMs]);
+
+  useEffect(() => {
+    if (!svgRef.current) return;
+    renderArrows(svgRef.current, step?.annotations ?? [], updateMs(speed, MOTION.arrow));
+  }, [step, speed, updateMs]);
 
   const gridWidth = n * (CELL_SIZE + CELL_GAP) - CELL_GAP;
   const gridHeight = m * (CELL_SIZE + CELL_GAP) - CELL_GAP;
@@ -47,7 +131,7 @@ export function Canvas({ step, m, n }: CanvasProps) {
     
     const scaleX = (containerWidth - PADDING * 2) / gridWidth;
     const scaleY = (containerHeight - PADDING * 2) / gridHeight;
-    const scale = Math.min(scaleX, scaleY, 1.5);
+    const scale = Math.min(scaleX, scaleY, 3);
     
     const x = (containerWidth - gridWidth * scale) / 2;
     const y = (containerHeight - gridHeight * scale) / 2;
@@ -99,21 +183,6 @@ export function Canvas({ step, m, n }: CanvasProps) {
     };
   }, [calculateInitialTransform]);
 
-  const getCellColor = useCallback((row: number, col: number) => {
-    if (!step) return getCheckerboardColor(row, col);
-    
-    const highlighted = step.highlightedCells.find(c => c.row === row && c.col === col);
-    if (highlighted) {
-      switch (highlighted.type) {
-        case 'current': return '#3b82f6';
-        case 'computed': return '#10b981';
-        case 'path': return '#f59e0b';
-      }
-    }
-    
-    return getCheckerboardColor(row, col);
-  }, [step]);
-
   const getCellValue = useCallback((row: number, col: number) => {
     if (!step) return '';
     return step.gridState[row][col] || '';
@@ -133,13 +202,14 @@ export function Canvas({ step, m, n }: CanvasProps) {
           {/* Star glow filter */}
           <filter id="starGlow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
-            <feMerge>
-              <feMergeNode in="coloredBlur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
+          <marker id={ARROW_MARKER_ID} markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,8 L10,4 z" fill="#18765a" />
+          </marker>
         </defs>
         <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
+          <g className="layer-background">
           {/* 网格背景 */}
           <rect
             x={-10}
@@ -174,6 +244,8 @@ export function Canvas({ step, m, n }: CanvasProps) {
             Finish
           </text>
           
+          </g>
+          <g className="layer-nodes">
           {/* 绘制网格单元格 */}
           {Array.from({ length: m }, (_, row) =>
             Array.from({ length: n }, (_, col) => {
@@ -184,17 +256,18 @@ export function Canvas({ step, m, n }: CanvasProps) {
               const isEnd = row === m - 1 && col === n - 1;
               
               return (
-                <g key={`${row}-${col}`}>
+                <g key={`cell-${row}-${col}`} data-node-id={`cell-${row}-${col}`}>
                   <rect
+                    data-checker={getCheckerboardColor(row, col) === COLORS.checkerboardLight ? 'light' : 'dark'}
                     x={x}
                     y={y}
                     width={CELL_SIZE}
                     height={CELL_SIZE}
-                    fill={getCellColor(row, col)}
                     rx={6}
                     stroke={isStart ? COLORS.startLabel : isEnd ? COLORS.finishLabel : COLORS.cellBorder}
                     strokeWidth={isStart || isEnd ? 2 : 1}
-                    className="cell-rect"
+                    data-status={cellStatus(step, row, col)}
+                    className={`cell-rect status-${cellStatus(step, row, col)}`}
                   />
                   
                   {/* 坐标标签 */}
@@ -240,126 +313,29 @@ export function Canvas({ step, m, n }: CanvasProps) {
             })
           )}
           
-          {/* 绘制箭头标注 */}
-          {step?.annotations
-            .filter(a => a.type === 'arrow' && a.arrowFrom && a.arrowTo)
-            .map(annotation => {
-              const from = annotation.arrowFrom!;
-              const to = annotation.arrowTo!;
-              
-              const fromX = from.col * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
-              const fromY = from.row * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
-              const toX = to.col * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
-              const toY = to.row * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2;
-              
-              // 计算箭头方向
-              const dx = toX - fromX;
-              const dy = toY - fromY;
-              const len = Math.sqrt(dx * dx + dy * dy);
-              const unitX = dx / len;
-              const unitY = dy / len;
-              
-              // 调整起点和终点，使箭头不覆盖单元格
-              const startX = fromX + unitX * (CELL_SIZE / 2 + 5);
-              const startY = fromY + unitY * (CELL_SIZE / 2 + 5);
-              const endX = toX - unitX * (CELL_SIZE / 2 + 5);
-              const endY = toY - unitY * (CELL_SIZE / 2 + 5);
-              
-              // 文字位置
-              const textX = (startX + endX) / 2 + (dy > 0 ? -25 : 25);
-              const textY = (startY + endY) / 2 + (dx > 0 ? -8 : 8);
-              
-              return (
-                <g key={annotation.id} className="arrow-annotation">
-                  <defs>
-                    <marker
-                      id={`arrow-${annotation.id}`}
-                      markerWidth="12"
-                      markerHeight="12"
-                      refX="10"
-                      refY="4"
-                      orient="auto"
-                      markerUnits="strokeWidth"
-                    >
-                      <path d="M0,0 L0,8 L12,4 z" fill="#dc2626" />
-                    </marker>
-                    <filter id={`shadow-${annotation.id}`} x="-50%" y="-50%" width="200%" height="200%">
-                      <feDropShadow dx="1" dy="1" stdDeviation="1" floodColor="#000" floodOpacity="0.3"/>
-                    </filter>
-                  </defs>
-                  {/* 箭头阴影 */}
-                  <line
-                    x1={startX}
-                    y1={startY}
-                    x2={endX}
-                    y2={endY}
-                    stroke="#000"
-                    strokeWidth={5}
-                    strokeOpacity={0.2}
-                    strokeLinecap="round"
-                  />
-                  {/* 箭头主体 */}
-                  <line
-                    x1={startX}
-                    y1={startY}
-                    x2={endX}
-                    y2={endY}
-                    stroke="#dc2626"
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                    markerEnd={`url(#arrow-${annotation.id})`}
-                    className="arrow-line"
-                  />
-                  {/* 文字背景 */}
-                  <rect
-                    x={textX - 4}
-                    y={textY - 12}
-                    width={annotation.text ? annotation.text.length * 8 + 8 : 0}
-                    height={18}
-                    fill="#fef2f2"
-                    stroke="#dc2626"
-                    strokeWidth={1}
-                    rx={4}
-                    filter={`url(#shadow-${annotation.id})`}
-                  />
-                  {/* 箭头上的文字 */}
-                  <text
-                    x={textX}
-                    y={textY}
-                    fill="#b91c1c"
-                    fontSize={13}
-                    fontWeight="700"
-                  >
-                    {annotation.text}
-                  </text>
-                </g>
-              );
-            })}
+          </g>
+          <g className="layer-arrows" />
         </g>
       </svg>
-      
-      {/* 步骤说明 */}
+
       {step && (
         <div className="step-description">
-          <span className="step-number">步骤 {step.stepIndex + 1}</span>
-          <span className="step-text">{step.description}</span>
+          <span className="step-number">第 {step.stepIndex + 1} 步</span>
+          <span className="operation-badge" data-operation={step.operation}>{step.operation === 'compare' ? '汇合' : step.operation === 'done' ? '完成' : '初始化'}</span>
+          <span className="step-text" aria-live="polite">{step.narration}</span>
+          <div className="step-metrics">
+            <span>已填 {String(step.variables.filled ?? 0)} 格</span>
+            {step.currentCell && <span>位置 ({step.currentCell.row},{step.currentCell.col})</span>}
+            {step.variables.result !== undefined && <span>答案 {String(step.variables.result)}</span>}
+          </div>
         </div>
       )}
-      
-      {/* 图例 */}
-      <div className="canvas-legend">
-        <div className="legend-item">
-          <span className="legend-color" style={{ background: '#3b82f6' }}></span>
-          <span>当前单元格</span>
-        </div>
-        <div className="legend-item">
-          <span className="legend-color" style={{ background: '#10b981' }}></span>
-          <span>参与计算</span>
-        </div>
-        <div className="legend-item">
-          <span className="legend-color" style={{ background: '#f59e0b' }}></span>
-          <span>最终结果</span>
-        </div>
+
+      <div className="canvas-legend" aria-label="网格状态图例">
+        <div className="legend-item"><span className="legend-color status-current" /><span>当前格</span></div>
+        <div className="legend-item"><span className="legend-color status-compare" /><span>依赖格</span></div>
+        <div className="legend-item"><span className="legend-color status-visited" /><span>已计算</span></div>
+        <div className="legend-item"><span className="legend-color status-done" /><span>答案</span></div>
       </div>
     </div>
   );

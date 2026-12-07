@@ -183,6 +183,7 @@ export function PlaybackControls({
         <div className="control-buttons">
           <button
             className="control-btn"
+            aria-label="上一步"
             onClick={() => onStepChange(Math.max(0, currentStep - 1))}
             disabled={currentStep === 0}
             title="上一步 (←)"
@@ -193,6 +194,7 @@ export function PlaybackControls({
           
           <button
             className="control-btn play-btn"
+            aria-label={isPlaying ? '暂停' : '播放'}
             onClick={onPlayPause}
             title={isPlaying ? '暂停 (空格)' : '播放 (空格)'}
           >
@@ -202,6 +204,7 @@ export function PlaybackControls({
           
           <button
             className="control-btn"
+            aria-label="下一步"
             onClick={() => onStepChange(Math.min(totalSteps - 1, currentStep + 1))}
             disabled={currentStep === totalSteps - 1}
             title="下一步 (→)"
@@ -212,6 +215,7 @@ export function PlaybackControls({
           
           <button
             className="control-btn reset-btn"
+            aria-label="重置"
             onClick={onReset}
             title="重置 (R)"
           >
@@ -229,6 +233,7 @@ export function PlaybackControls({
         <div className="speed-control" ref={speedMenuRef}>
           <button
             className="speed-btn"
+            aria-label={`${speed}x 速度`}
             onClick={() => setShowSpeedMenu(!showSpeedMenu)}
           >
             {speed}x 速度
@@ -252,6 +257,12 @@ export function PlaybackControls({
       
       <div 
         className={`progress-bar ${isDragging ? 'dragging' : ''}`}
+        role="slider"
+        aria-label="演示进度"
+        aria-valuemin={1}
+        aria-valuemax={totalSteps}
+        aria-valuenow={currentStep + 1}
+        tabIndex={0}
         ref={progressBarRef}
         onClick={handleProgressClick}
         onMouseDown={handleDragStart}
